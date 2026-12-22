@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>霍格華茲分類帽</title>
+<style>
+  :root {
+    --bg-deep: #0b1021;
+    --bg-mid: #161b33;
+    --bg-wood: #2a1d17;
+    --parchment: #f4ebd8;
+    --parchment-dark: #e6d7b9;
+    --gold: #c9a24b;
+    --gold-light: #e7c97a;
+    --ink: #241914;
+    --ink-soft: #4e3b30;
+    --accent: #c9a24b;
+    --accent-bg: #161b33;
+    --accent-text: #f4ebd8;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    font-family: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif;
+    background: radial-gradient(circle at 50% 0%, #1f2847 0%, var(--bg-deep) 60%, #070a14 100%);
+    color: var(--parchment);
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* 星空與漂浮蠟燭背景 */
+  .hall-bg {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+    background:
+      radial-gradient(ellipse at 50% 100%, rgba(201,162,75,0.14) 0%, transparent 55%),
+      linear-gradient(180deg, rgba(11,16,33,0.92) 0%, rgba(22,27,51,0.85) 55%, rgba(42,29,23,0.95) 100%);
+  }
+  .star {
+    position: absolute;
+    background: #fff6dc;
+    border-radius: 50%;
+    opacity: 0.7;
+    animation: twinkle 3.2s infinite ease-in-out alternate;
+  }
+  .candle {
+    position: absolute;
+    width: 6px;
+    height: 20px;
+    background: linear-gradient(180deg, #fff5dc, #e5d2ad);
+    border-radius: 2px;
+    opacity: 0.75;
+    animation: floatCandle 6s infinite ease-in-out;
+  }
+  .candle::before {
+    content: "";
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 7px;
+    height: 11px;
+    border-radius: 50% 50% 45% 45%;
+    background: radial-gradient(circle at 50% 70%, #fff7b2, #f59e0b 65%, transparent 100%);
+    box-shadow: 0 0 12px 3px rgba(245,158,11,0.55);
+  }
+  @keyframes twinkle {
+    from { opacity: 0.25; transform: scale(0.8); }
+    to { opacity: 0.95; transform: scale(1.2); }
+  }
+  @keyframes floatCandle {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+  }
+
+  /* 粒子層 */
+  #particleCanvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  /* 頂部控制列 */
+  .topbar {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px 0;
+    font-size: 13px;
+    color: var(--gold-light);
+  }
+  .motion-toggle {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(201,162,75,0.45);
+    color: var(--parchment);
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  /* 主容器 */
+  .app {
+    position: relative;
+    z-index: 5;
+    width: 100%;
+    max-width: 520px;
+    padding: 14px 16px 36px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .screen {
+    display: none;
+    animation: fadeUp 0.45s ease;
+  }
+  .screen.active { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* 羊皮紙卡片 */
+  .card {
+    background: linear-gradient(165deg, var(--parchment) 0%, var(--parchment-dark) 100%);
+    color: var(--ink);
+    border: 2px solid var(--gold);
+    border-radius: var(--radius);
+    padding: 22px 18px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.45), inset 0 0 24px rgba(139,105,52,0.16);
+  }
+  .dark-card {
+    background: rgba(16, 21, 41, 0.86);
+    border: 1px solid rgba(201,162,75,0.55);
+    border-radius: var(--radius);
+    padding: 20px 18px;
+    color: var(--parchment);
+    box-shadow: 0 14px 34px rgba(0,0,0,0.45);
+    backdrop-filter: blur(6px);
+  }
+
+  h1, h2, h3 {
+    margin: 0 0 10px;
+    letter-spacing: 0.04em;
+  }
+  .title-main {
+    font-size: 28px;
+    text-align: center;
+    color: var(--gold-light);
+    text-shadow: 0 2px 12px rgba(201,162,75,0.35);
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 14px;
+    color: #d9cfb8;
+    margin-bottom: 16px;
+    line-height: 1.6;
+  }
+
+  /* 蠟封 */
+  .wax-seal {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    margin: 0 auto 12px;
+    background: radial-gradient(circle at 35% 30%, #b83227, #6d1410);
+    border: 3px solid #962119;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--gold-light);
+    font-weight: bold;
+    font-size: 26px;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.35);
+  }
+
+  /* 輸入框與按鈕 */
+  input[type="text"] {
+    width: 100%;
+    padding: 13px 14px;
+    border-radius: 12px;
+    border: 1.5px solid #b59a6a;
+    background: #fbf6eb;
+    color: var(--ink);
+    font-size: 16px;
+    font-family: inherit;
+    margin-bottom: 12px;
+    outline: none;
+  }
+  input[type="text"]:focus { border-color: #7c5821; }
+
+  .btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 16px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.15s ease;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-gold {
+    background: linear-gradient(135deg, #e7c97a 0%, #c9a24b 55%, #9e7728 100%);
+    color: #1b120b;
+    box-shadow: 0 6px 16px rgba(201,162,75,0.35);
+  }
+  .btn-outline {
+    background: transparent;
+    border: 1.5px solid rgba(201,162,75,0.6);
+    color: var(--parchment);
+  }
+  .btn-subtle {
+    background: rgba(255,255,255,0.08);
+    color: #e6dbc4;
+    font-size: 14px;
+    padding: 10px 14px;
+  }
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  /* 分類帽 SVG */
+  .hat-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 4px 0 10px;
+    transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .hat-svg {
+    width: 128px;
+    height: 112px;
+    filter: drop-shadow(0 10px 16px rgba(0,0,0,0.5));
+  }
+  .hat-drop {
+    animation: hatDrop 1.2s ease-out forwards;
+  }
+  @keyframes hatDrop {
+    0% { transform: translateY(-70px) scale(0.85); opacity: 0; }
+    65% { transform: translateY(8px) scale(1.04); opacity: 1; }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+  }
+
+  /* 打字機對話框 */
+  .speech {
+    min-height: 54px;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.65;
+    color: #f8eed9;
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(201,162,75,0.12);
+    border: 1px solid rgba(201,162,75,0.3);
+  }
+
+  /* 進度條 */
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--gold-light);
+    margin-bottom: 6px;
+  }
+  .progress-track {
+    width: 100%;
+    height: 7px;
+    background: rgba(255,255,255,0.14);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 5%;
+    background: linear-gradient(90deg, #b88b32, #f1d893);
+    transition: width 0.35s ease;
+  }
+
+  /* 題目與選項 */
+  .question-text {
+    font-size: 17px;
+    line-height: 1.6;
+    font-weight: 700;
+    margin: 0 0 14px;
+    color: var(--ink);
+  }
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .option-btn {
+    width: 100%;
+    text-align: left;
+    background: #fbf6ea;
+    border: 1.5px solid #c9b186;
+    color: var(--ink);
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 15px;
+    line-height: 1.5;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  }
+  .option-btn:hover { background: #fffaf0; border-color: #9e7728; }
+  .option-btn.selected {
+    background: #efe0bd;
+    border-color: #8c6218;
+    box-shadow: 0 0 0 2px rgba(140,98,24,0.22);
+  }
+  .option-btn:active { transform: scale(0.99); }
+
+  .whisper-box {
+    margin-top: 12px;
+    font-size: 13.5px;
+    font-style: italic;
+    color: var(--gold-light);
+    text-align: center;
+    min-height: 20px;
+  }
+
+  /* 揭曉動畫 */
+  .reveal-box {
+    text-align: center;
+    padding: 40px 18px;
+  }
+  .reveal-pulse {
+    font-size: 26px;
+    color: var(--gold-light);
+    animation: pulseGlow 1.1s infinite ease-in-out;
+  }
+  @keyframes pulseGlow {
+    0%, 100% { opacity: 0.45; transform: scale(0.97); }
+    50% { opacity: 1; transform: scale(1.04); }
+  }
+
+  /* 結果頁 */
+  .result-banner {
+    border-radius: var(--radius);
+    padding: 24px 18px;
+    text-align: center;
+    border: 2px solid var(--accent);
+    background: linear-gradient(160deg, var(--accent-bg) 0%, #0b0f1d 100%);
+    margin-bottom: 14px;
+  }
+  .house-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .house-name {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--accent-text);
+    margin: 4px 0;
+  }
+  .motto {
+    font-size: 14px;
+    font-style: italic;
+    color: var(--gold-light);
+    margin-top: 8px;
+  }
+
+  .bar-row { margin-bottom: 10px; }
+  .bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    margin-bottom: 4px;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .bar-track {
+    height: 11px;
+    border-radius: 999px;
+    background: #dfd0b4;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.8s ease;
+  }
+
+  .section-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #5c3f14;
+    border-left: 3px solid var(--gold);
+    padding-left: 8px;
+    margin: 16px 0 8px;
+  }
+  .detail-text {
+    font-size: 14.5px;
+    line-height: 1.65;
+    color: var(--ink-soft);
+    margin: 0 0 8px;
+  }
+  .tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0 10px;
+  }
+  .tag {
+    font-size: 13px;
+    background: rgba(158,119,40,0.14);
+    border: 1px solid rgba(158,119,40,0.35);
+    color: #3d2b15;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  .reason-panel {
+    display: none;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed #bfa574;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--ink-soft);
+  }
+  .reason-panel.open { display: block; }
+
+  .muted-note {
+    text-align: center;
+    font-size: 12px;
+    color: #cbbda2;
+    margin-top: 14px;
+  }
+
+  /* 減少動態效果 */
+  body.reduced-motion *,
+  body.reduced-motion *::before,
+  body.reduced-motion *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="hall-bg" id="hallBg"></div>
+  <canvas id="particleCanvas"></canvas>
+
+  <header class="topbar">
+    <span>✦ 霍格華茲大廳</span>
+    <button class="motion-toggle" id="motionBtn" type="button">動態：開</button>
+  </header>
+
+  <main class="app">
+    <!-- 1. 入學信封面 -->
+    <section class="screen active" id="screen-cover">
+      <div class="title-main">霍格華茲分類帽</div>
+      <div class="subtitle">你收到了一封蓋有紅色蠟封的入學通知。<br>今晚，你將走進大廳，聽見屬於自己的學院。</div>
+      <div class="card">
+        <div class="wax-seal">H</div>
+        <h2 style="text-align:center; font-size:20px; margin-bottom:8px;">霍格華茲魔法與巫術學院</h2>
+        <p style="text-align:center; font-size:14px; color:#544032; margin:0 0 14px; line-height:1.6;">
+          敬啟者：我們誠摯歡迎你參加新生分類儀式。<br>（不需登入，名字僅用於專屬結果卡）
+        </p>
+        <input id="playerName" type="text" maxlength="16" placeholder="輸入你的名字（可留白跳過）" />
+        <button class="btn btn-gold" id="openLetterBtn" type="button">打開入學信</button>
+      </div>
+      <div class="muted-note">手機優先設計 · 全程約 3 分鐘 · 自動保留進度</div>
+    </section>
+
+    <!-- 2. 分類儀式開場 -->
+    <section class="screen" id="screen-intro">
+      <div class="dark-card">
+        <div class="hat-wrap" id="introHatWrap"></div>
+        <div class="speech" id="introSpeech"></div>
+        <button class="btn btn-gold" id="putHatBtn" type="button">戴上分類帽</button>
+      </div>
+    </section>
+
+    <!-- 3. 戴帽動畫 -->
+    <section class="screen" id="screen-wear">
+      <div class="dark-card" style="text-align:center; padding:32px 18px;">
+        <div class="hat-wrap hat-drop" id="wearHatWrap"></div>
+        <div class="speech" id="wearSpeech"></div>
+      </div>
+    </section>
+
+    <!-- 4. 20題情境測驗 & 決勝題 -->
+    <section class="screen" id="screen-quiz">
+      <div class="progress-meta">
+        <span id="progressText">第 1 / 20 題</span>
+        <span id="percentText">5%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="hat-wrap" id="quizHatWrap"></div>
+      <div class="card">
+        <p class="question-text" id="questionText"></p>
+        <div class="options" id="optionsWrap"></div>
+      </div>
+      <div class="whisper-box" id="whisperBox"></div>
+      <div class="btn-row">
+        <button class="btn btn-subtle" id="prevBtn" type="button">← 上一題</button>
+        <button class="btn btn-subtle" id="restartMidBtn" type="button">重新開始</button>
+      </div>
+    </section>
+
+    <!-- 5. 分類帽思考 -->
+    <section class="screen" id="screen-thinking">
+      <div class="dark-card" style="text-align:center;">
+        <div class="hat-wrap" id="thinkHatWrap"></div>
+        <div class="speech" id="thinkSpeech" style="min-height:86px; text-align:left;"></div>
+        <button class="btn btn-gold" id="revealBtn" type="button" style="display:none;">聽取分類結果</button>
+      </div>
+    </section>
+
+    <!-- 6. 揭曉過場 -->
+    <section class="screen" id="screen-reveal">
+      <div class="reveal-box">
+        <div class="hat-wrap" id="revealHatWrap"></div>
+        <div class="reveal-pulse" id="revealText">大廳一片安靜……</div>
+      </div>
+    </section>
+
+    <!-- 7. 結果頁 -->
+    <section class="screen" id="screen-result">
+      <div class="result-banner" id="resultBanner">
+        <div class="house-badge" id="resultBadge">分類結果</div>
+        <div style="font-size:14px; opacity:0.9;" id="resultPlayerLine">分類帽將你分到：</div>
+        <div class="house-name" id="resultHouseName"></div>
+        <div class="motto" id="resultMotto"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top:0;">四學院契合比例（合計 100%）</div>
+        <div id="barsWrap"></div>
+
+        <div class="section-title">第二接近的學院</div>
+        <p class="detail-text" id="secondHouseText"></p>
+
+        <div class="section-title">分類帽給你的評語</div>
+        <p class="detail-text" id="hatComment"></p>
+
+        <div class="section-title">三個性格優勢</div>
+        <div class="tag-list" id="strengthTags"></div>
+
+        <div class="section-title">溫柔提醒的盲點</div>
+        <p class="detail-text" id="blindSpotText"></p>
+
+        <div class="section-title">學院檔案</div>
+        <p class="detail-text" id="houseProfile"></p>
+
+        <div class="reason-panel" id="reasonPanel"></div>
+
+        <div class="btn-row" style="margin-top:16px;">
+          <button class="btn btn-gold" id="downloadCardBtn" type="button">下載入學結果卡</button>
+          <button class="btn btn-subtle" id="shareBtn" type="button" style="color:#241914; border:1px solid #bfa574;">分享結果</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-subtle" id="reasonToggleBtn" type="button" style="color:#241914; border:1px solid #bfa574;">查看判定理由</button>
+          <button class="btn btn-subtle" id="retakeBtn" type="button" style="color:#241914; border:1px solid #bfa574;">再測一次</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<script>
+(() => {
+  const STORAGE_KEY = "hogwarts_sorting_hat_save_v1";
+
+  const HOUSES = {
+    gryffindor: {
+      name: "葛來分多",
+      en: "Gryffindor",
+      color: "#a61c1c",
+      accent: "#d4af37",
+      bg: "#3b0c0c",
+      animal: "獅子",
+      colorsText: "深紅與金色",
+      subjects: "黑魔法防禦術、飛行課、奇獸飼育學",
+      commonRoom: "高塔上的溫暖壁爐旁，充滿笑聲、火光與準備出發的冒險氣息。",
+      motto: "勇氣不是沒有恐懼，而是在看清風險後，依然為珍視的事踏出第一步。",
+      strengths: ["關鍵時刻敢於行動", "守護他人與正義感", "能迅速承擔責任"],
+      blindSpot: "有時太急著保護大家或直接解決問題，反而忘了先停下來讓自己喘口氣。",
+      secondNote: "你心底仍留著一團熱火，在真正需要有人站出來的時刻，你並不缺那份膽量。"
+    },
+    ravenclaw: {
+      name: "雷文克勞",
+      en: "Ravenclaw",
+      color: "#234a8a",
+      accent: "#b87a4b",
+      bg: "#10203d",
+      animal: "老鷹",
+      colorsText: "深藍與青銅",
+      subjects: "魔咒學、天文學、古代如尼文",
+      commonRoom: "望向星空的高聳塔樓，微風穿過拱窗，書架與靜謐的靈感在夜間發光。",
+      motto: "真正的答案不在別人的標準裡，而在你願意追問的那一瞬。",
+      strengths: ["獨立思考與洞察力", "持續保持好奇心", "在混亂中梳理脈絡"],
+      blindSpot: "偶爾會在腦中推演太多次可能性，讓自己在決定前多耗費了一點心力。",
+      secondNote: "你的選擇背後常藏著冷靜的觀察，你喜歡弄懂「為什麼」，而不是盲目跟隨。"
+    },
+    hufflepuff: {
+      name: "赫夫帕夫",
+      en: "Hufflepuff",
+      color: "#c99714",
+      accent: "#f0c94b",
+      bg: "#262010",
+      animal: "獾",
+      colorsText: "暖黃與黑色",
+      subjects: "藥草學、魔藥學、奇獸飼育學",
+      commonRoom: "地下室溫暖如陽光灑落的洞穴，圓拱門外飄著烘焙香氣與柔和綠意。",
+      motto: "溫柔從不是退讓，而是你在風雨裡依然選擇守住人與人之間的信任。",
+      strengths: ["真誠可靠的夥伴感", "穩定踏實的執行力", "懂得公平與包容"],
+      blindSpot: "你很常先顧及身邊每個人的感受，有時反而把自己真正的疲憊放到了最後。",
+      secondNote: "你的骨子裡帶著珍貴的踏實與善意，讓靠近你的人都能感受到真正的安心。"
+    },
+    slytherin: {
+      name: "史萊哲林",
+      en: "Slytherin",
+      color: "#1a5c3d",
+      accent: "#b5c2c7",
+      bg: "#0e291d",
+      animal: "蛇",
+      colorsText: "墨綠與銀色",
+      subjects: "魔藥學、黑魔法防禦術、變形學",
+      commonRoom: "黑湖水面下的石廳，綠光透過玻璃窗映在石牆上，安靜、深邃且極具秩序。",
+      motto: "清楚知道自己要去哪裡的人，懂得在沉默中蓄力，也在關鍵處掌握全局。",
+      strengths: ["目標明確與遠見", "擅長資源整合與策略", "逆風中的適應力"],
+      blindSpot: "習慣先保護好自己與在意的人，偶爾會不小心把原本想靠近你的善意擋在門外。",
+      secondNote: "你比自己以為的更懂得權衡局勢，面對重要目標時，從不會隨便交出主導權。"
+    }
+  };
+
+  // 20 道完整情境題
+  const QUESTIONS = [
+    {
+      q: "1. 你第一次獨自踏入這座從未見過的巨大城堡，走廊在燭光下延伸。此刻你最先會做什麼？",
+      options: [
+        { t: "先找一處高一點的轉角記下地標與路線，心裡有底再移動。", p: "ravenclaw", s: "slytherin", w: "「喜歡先把全貌收進眼底啊，這很明智。」" },
+        { t: "順著最熱鬧的方向走去，主動跟友善的同學打招呼結伴探索。", p: "hufflepuff", s: "gryffindor", w: "「你總能在陌生的地方最快找到溫暖。」" },
+        { t: "挑一條最安靜神秘的走廊走進去，看看城堡藏著什麼驚喜。", p: "gryffindor", s: "ravenclaw", w: "「毫無畏懼地走向未知，真有你的。」" },
+        { t: "放慢腳步觀察周圍的人怎麼互動，先弄清楚規矩與誰最有經驗。", p: "slytherin", s: "hufflepuff", w: "「懂得先看清局勢的人，通常走得最穩。」" }
+      ]
+    },
+    {
+      q: "2. 你的好朋友被指控弄壞了公共設施，但你知道他是被冤枉的。你會怎麼做？",
+      options: [
+        { t: "立刻站到他身邊當場說出事實，就算會被大家盯上也不退縮。", p: "gryffindor", s: "hufflepuff", w: "「挺身而出的瞬間，我感覺到你的決心了。」" },
+        { t: "先陪著朋友安撫情緒，再一起冷靜回憶時間點準備解釋。", p: "hufflepuff", s: "ravenclaw", w: "「不讓朋友獨自面對冷眼，這份心意很難得。」" },
+        { t: "悄悄查出真正弄壞東西的線索，等證據齊全再洗清他的嫌疑。", p: "ravenclaw", s: "slytherin", w: "「比起爭吵，你更相信真相與證據的力量。」" },
+        { t: "私下找有影響力的人談，用最有效的方式把事情妥善化解。", p: "slytherin", s: "gryffindor", w: "「你懂得用最聰明的方式保護自己人。」" }
+      ]
+    },
+    {
+      q: "3. 你在圖書館深處發現一本散發微光的舊書，封面上寫著「未經許可禁止翻閱」。你會？",
+      options: [
+        { t: "不貿然翻開，但記下書名與位置，去查閱其他合法資料了解來歷。", p: "ravenclaw", s: "hufflepuff", w: "「好奇心很強，卻也懂得保持分寸。」" },
+        { t: "認為規矩是為了保護大家，直接交給管理員並詢問是否失落。", p: "hufflepuff", s: "gryffindor", w: "「踏實又值得信賴，城堡需要你這樣的人。」" },
+        { t: "確認周圍沒有危險後小心翻開前幾頁，看看是否藏著重要秘密。", p: "gryffindor", s: "slytherin", w: "「有些機會錯過了不再來，你很清楚。」" },
+        { t: "環顧四周確認沒人看見，把書的重點記在心裡評估未來用途。", p: "slytherin", s: "ravenclaw", w: "「知識就是籌碼，你比想像中更懂這點。」" }
+      ]
+    },
+    {
+      q: "4. 一場重要團隊比賽進入下半場且大幅落後，隊友們開始沮喪。你會？",
+      options: [
+        { t: "鼓勵大家深呼吸，提醒每個人：「我們把眼前這一分穩穩拿下來就好。」", p: "hufflepuff", s: "gryffindor", w: "「你總能把快散掉的隊伍重新凝聚起來。」" },
+        { t: "迅速觀察對手戰術習慣，馬上提出一個改變節奏的新打法。", p: "slytherin", s: "ravenclaw", w: "「逆風時反而更冷靜，還能看見贏的縫隙。」" },
+        { t: "自己先全力衝刺打出一波漂亮表現，用行動把士氣拉起來。", p: "gryffindor", s: "slytherin", w: "「行動永遠比空談更有感染力。」" },
+        { t: "分析剛剛失分的原因，幫大家重新調整分工回到最擅長的位置。", p: "ravenclaw", s: "hufflepuff", w: "「混亂之中還能保持清晰的條理。」" }
+      ]
+    },
+    {
+      q: "5. 距離截止時間只剩一小時，你自己也很趕，卻有位不熟的同學慌張跑來求助。你會？",
+      options: [
+        { t: "快速幫他拆解問題，指出最關鍵的兩個步驟讓他能自己完成。", p: "ravenclaw", s: "slytherin", w: "「教會對方怎麼走，比替他走更有效率。」" },
+        { t: "挪出一點時間陪他度過最卡關處，相信自己加快速度也能做完。", p: "hufflepuff", s: "gryffindor", w: "「哪怕自己也在趕路，你還是願意伸出手。」" },
+        { t: "坦白自己也很趕，提議互相協助整理資料，兩個人一起搞定。", p: "slytherin", s: "hufflepuff", w: "「既不委屈自己也創造雙贏，很聰明。」" },
+        { t: "立刻幫他一把，如果最後自己延誤，也願意坦然去承擔責任。", p: "gryffindor", s: "hufflepuff", w: "「看到別人陷入困境時，你很難袖手旁觀。」" }
+      ]
+    },
+    {
+      q: "6. 在練習室裡，你必須獨自面對一面會映照出「內心最害怕事物」的魔鏡。你走近前的念頭是？",
+      options: [
+        { t: "告訴自己：「只要弄懂它運作的原理，就沒什麼好怕的。」", p: "ravenclaw", s: "slytherin", w: "「用理解去化解恐懼，這是你的方式。」" },
+        { t: "深吸一口氣直接走過去，就算心跳很快也不想在恐懼前退縮。", p: "gryffindor", s: "hufflepuff", w: "「害怕卻依然向前，那正是珍貴的特質。」" },
+        { t: "提醒自己這只是一場考驗，穩定情緒把這關漂亮地過完。", p: "slytherin", s: "ravenclaw", w: "「連內心的恐懼都打亂不了你的腳步。」" },
+        { t: "想起身邊那些信任你、支持你的人，心裡就覺得沒那麼孤單。", p: "hufflepuff", s: "gryffindor", w: "「真正的力量，有時來自你珍視的牽掛。」" }
+      ]
+    },
+    {
+      q: "7. 你獲得一個能實現「單一願望」的沙漏，但只能為自己使用。你最想許下？",
+      options: [
+        { t: "擁有足夠的智慧與機會，解開這個世界尚未被發現的奧秘。", p: "ravenclaw", s: "gryffindor", w: "「你的眼睛裡，裝著整片無邊的星空。」" },
+        { t: "擁有實現理想的實力與影響力，決定自己與珍視之人的未來。", p: "slytherin", s: "ravenclaw", w: "「渴望掌控命運的人，往往走得很遠。」" },
+        { t: "擁有無所畏懼的勇氣與力量，經歷一場此生難忘的偉大冒險。", p: "gryffindor", s: "slytherin", w: "「熾熱的靈魂啊，世界對你來說太小了。」" },
+        { t: "讓自己和在乎的人都能平安順遂，過著踏實沒有遺憾的日子。", p: "hufflepuff", s: "ravenclaw", w: "「越是純粹的願望，越難能可貴。」" }
+      ]
+    },
+    {
+      q: "8. 你急著趕往重要活動，發現一條規定不准走、但能省下二十分鐘的捷徑。你會？",
+      options: [
+        { t: "確認不會傷害到任何人或環境後，願意冒一點風險穿過去。", p: "gryffindor", s: "slytherin", w: "「目標足夠重要時，你願意扛下規矩的重量。」" },
+        { t: "計算時間與被發現的代價，若風險低於效益就果斷走捷徑。", p: "slytherin", s: "ravenclaw", w: "「懂得衡量代價的人，從不打沒把握的仗。」" },
+        { t: "寧可小跑走原本路線，守住規矩心裡踏實，遲到一點再道歉。", p: "hufflepuff", s: "gryffindor", w: "「誠實與踏實，是你給自己的底線。」" },
+        { t: "好奇它為什麼被禁止，先觀察一下最後還是走原路並找新方法。", p: "ravenclaw", s: "hufflepuff", w: "「規則背後通常有理由，你會多想一層。」" }
+      ]
+    },
+    {
+      q: "9. 練習一個難度很高的咒語時已經連續失敗十幾次，魔杖只冒出零星火花。你會？",
+      options: [
+        { t: "休息一下，把手勢、音節與魔力流動拆解開來找出細節問題。", p: "ravenclaw", s: "slytherin", w: "「失敗對你不是句點，而是還沒解開的題目。」" },
+        { t: "深呼吸再來一次，告訴自己「今天無論如何都要挑戰成功」。", p: "gryffindor", s: "hufflepuff", w: "「這股不肯輕易低頭的勁兒，我很欣賞。」" },
+        { t: "穩穩調整呼吸不急不躁地重練，相信累積足夠次數就會成功。", p: "hufflepuff", s: "ravenclaw", w: "「時間從不辜負真正願意下苦功的人。」" },
+        { t: "先觀察已經成功的人怎麼做，或找老師討論更省力的技巧。", p: "slytherin", s: "ravenclaw", w: "「善用身邊的資源與榜樣，成長最快。」" }
+      ]
+    },
+    {
+      q: "10. 兩位好朋友大吵一架，兩邊都私下找你評理並希望你站隊。你會？",
+      options: [
+        { t: "兩邊都好好聽完，告訴他們「你們其實都很在乎彼此」。", p: "hufflepuff", s: "gryffindor", w: "「你總能看見爭吵背後還在乎的證據。」" },
+        { t: "把兩人約出來當面講開，就算尷尬也不讓誤會繼續拖下去。", p: "gryffindor", s: "hufflepuff", w: "「坦率直接，不讓心結在暗處發酵。」" },
+        { t: "幫他們各自梳理真正的訴求與盲點，讓他們找到折衷方案。", p: "ravenclaw", s: "slytherin", w: "「客觀而清醒，這正是化解僵局的好辦法。」" },
+        { t: "不急著選邊站，安撫好後引導他們思考「冷戰對誰都沒好處」。", p: "slytherin", s: "hufflepuff", w: "「懂得掌握平衡與時機，你的手腕很成熟。」" }
+      ]
+    },
+    {
+      q: "11. 老師臨時指派你擔任大型專題組長，組員個性迥異。你接下任務的第一步是？",
+      options: [
+        { t: "先聽取每個組員的想法與擅長的事，確保沒人覺得被忽略。", p: "hufflepuff", s: "ravenclaw", w: "「讓每個人被重視，團隊才會走得長久。」" },
+        { t: "迅速訂出明確目標與品質標準，讓大家知道「我們要做到最好」。", p: "slytherin", s: "gryffindor", w: "「清晰的目標，能帶大家看見更高的風景。」" },
+        { t: "先把整體架構與分工邏輯畫清楚，避開衝突或重複做工。", p: "ravenclaw", s: "slytherin", w: "「條理分明，大家跟著你走會很安心。」" },
+        { t: "先扛下最棘手的開頭，讓大家看見你的決心再一起往前衝。", p: "gryffindor", s: "hufflepuff", w: "「願意走在最前面遮風擋雨，這是你的方式。」" }
+      ]
+    },
+    {
+      q: "12. 你無意間觸碰到牆上機關，露出一條沒有任何地圖記載的古老密道。你會？",
+      options: [
+        { t: "興奮地做好準備、點亮魔杖，想親自看看另一頭通往哪裡。", p: "gryffindor", s: "ravenclaw", w: "「未知的門開了，你幾乎沒有猶豫啊。」" },
+        { t: "先研究機關構造並畫下位置，思考這條密道的歷史用途。", p: "ravenclaw", s: "slytherin", w: "「你喜歡的不只是秘密，還有它背後的故事。」" },
+        { t: "將機關恢復原狀默默記下——說不定哪個關鍵時刻派得上用場。", p: "slytherin", s: "gryffindor", w: "「有些底牌，安靜地留給自己就夠了。」" },
+        { t: "覺得這裡很適合休息，想著下次帶信得過的朋友一起來看看。", p: "hufflepuff", s: "gryffindor", w: "「發現美好事物，第一時間想到的還是夥伴。」" }
+      ]
+    },
+    {
+      q: "13. 重要考試開始前，你無意間看見旁邊的同學正在偷看小抄。此刻你會？",
+      options: [
+        { t: "不認同破壞公平，考後會私下找他聊聊是否遇到了什麼困難。", p: "hufflepuff", s: "ravenclaw", w: "「在乎公平，也願意理解對方的難處。」" },
+        { t: "認為這關係到公平正義，會果斷用不引人側目的方式提醒監考。", p: "gryffindor", s: "slytherin", w: "「你心裡有一把非常清楚的尺，不願妥協。」" },
+        { t: "確認不波及自己後，專注在考卷上把該拿的分數穩穩拿下。", p: "slytherin", s: "ravenclaw", w: "「分清自己的戰場與別人的選擇，很冷靜。」" },
+        { t: "覺得作弊沒意義，專注作答心想「真正沒學懂的遲早會露餡」。", p: "ravenclaw", s: "hufflepuff", w: "「對你來說，欺騙自己才是最不值得的事。」" }
+      ]
+    },
+    {
+      q: "14. 你完成了一件了不起的事，有機會站在全校面前接受表揚，也可以低調帶過。你會？",
+      options: [
+        { t: "選擇低調，因為真正享受的是把事情做透徹的過程。", p: "ravenclaw", s: "hufflepuff", w: "「真正的滿足感，不需要別人替你鼓掌。」" },
+        { t: "欣然接受掌聲，這是應得的榮耀，也能為未來打開更多機會。", p: "slytherin", s: "gryffindor", w: "「懂得接住屬於自己的光芒，沒什麼不好。」" },
+        { t: "願意上台，但更希望把功勞分享給曾經幫過你的每一個人。", p: "hufflepuff", s: "ravenclaw", w: "「你始終沒有忘記，陪你走到這裡的人。」" },
+        { t: "坦蕩地上台，希望能用經歷鼓舞那些還在猶豫不敢嘗試的人。", p: "gryffindor", s: "slytherin", w: "「站出來成為別人的勇氣，很像你的作風。」" }
+      ]
+    },
+    {
+      q: "15. 你發現一個能揭開重大真相的秘密，但公開它會讓你的好朋友陷入麻煩。你會？",
+      options: [
+        { t: "無論代價如何仍說出真相，因為大家有權利知道事實。", p: "ravenclaw", s: "gryffindor", w: "「你在真相與私情之間，守住了清醒的底線。」" },
+        { t: "立刻站出來保護朋友，甚至願意替他承擔一部分責任。", p: "gryffindor", s: "hufflepuff", w: "「你總會把最重要的人護在身後。」" },
+        { t: "私下解決或巧妙轉移焦點，保住朋友的同時也替自己留後路。", p: "slytherin", s: "ravenclaw", w: "「既顧全了情分，也沒讓局面失控。」" },
+        { t: "陪朋友一起面對後果，確保他不需要獨自承受這一切。", p: "hufflepuff", s: "gryffindor", w: "「陪伴本身，就是最厚實的勇氣。」" }
+      ]
+    },
+    {
+      q: "16. 當你遇到一個實力遠超自己的對手，且對決無法避免時，你的第一反應是？",
+      options: [
+        { t: "雖然緊張，還是挺身迎戰，輸贏其次但不能先輸掉氣勢。", p: "gryffindor", s: "hufflepuff", w: "「不輕易認輸的眼神，我看得很清楚。」" },
+        { t: "迅速觀察對方的破綻與規律，思考有沒有以巧取勝的策略。", p: "ravenclaw", s: "slytherin", w: "「用頭腦縮小差距，是你的拿手好戲。」" },
+        { t: "尋找一切可利用的環境優勢，必要時打破常規也要贏下來。", p: "slytherin", s: "gryffindor", w: "「勝負對你而言，從不是碰運氣的事。」" },
+        { t: "穩住陣腳盡全力撐過去，同時也留心身邊隊友的狀態。", p: "hufflepuff", s: "ravenclaw", w: "「越是壓力大，你越顯得沉穩可靠。」" }
+      ]
+    },
+    {
+      q: "17. 城堡裡有四扇微微發光的門，你只能選一間進去探索，你會選？",
+      options: [
+        { t: "傳來海浪聲與低語的門，似乎藏著不為人知的力量。", p: "slytherin", s: "ravenclaw", w: "「深水之下的秘密，正在呼喚著你。」" },
+        { t: "飄出羊皮紙與星光氣息的門，裡頭肯定有失傳的知識。", p: "ravenclaw", s: "hufflepuff", w: "「知識的微光，對你總是有致命的吸引力。」" },
+        { t: "透出溫暖爐火與烤麵包香氣的門，讓人覺得無比安心。", p: "hufflepuff", s: "gryffindor", w: "「你的心，總是最先走向有溫度的地方。」" },
+        { t: "隱約聽見劍鳴與風聲的門，像是專為未知冒險而準備。", p: "gryffindor", s: "slytherin", w: "「風聲響起了，你的腳步也跟著快了。」" }
+      ]
+    },
+    {
+      q: "18. 當你投入極大心力完成一件事，最後卻徹底失敗了，你會怎麼面對自己？",
+      options: [
+        { t: "難過一下，很快便振作起來想著「下次再挑戰一次」。", p: "gryffindor", s: "hufflepuff", w: "「跌倒之後拍拍灰塵就站起來，真好。」" },
+        { t: "冷靜拆解整個過程，找出究竟是哪個環節的邏輯出了錯。", p: "ravenclaw", s: "slytherin", w: "「你能從灰燼裡，撿回最清晰的經驗。」" },
+        { t: "把這份不甘心當成燃料，發誓未來一定要漂漂亮亮贏回來。", p: "slytherin", s: "gryffindor", w: "「受挫只會讓你的決心變得更鋒利。」" },
+        { t: "安慰自己已盡最大努力，過程中的成長與陪伴比結果重要。", p: "hufflepuff", s: "ravenclaw", w: "「能溫柔放過自己的人，才能走得長久。」" }
+      ]
+    },
+    {
+      q: "19. 如果多年後有人提起你的名字，你最希望別人記得你什麼？",
+      options: [
+        { t: "那個在關鍵時刻總是第一個站出來、從不畏懼的人。", p: "gryffindor", s: "hufflepuff", w: "「留下勇氣的印記，是極高的榮耀。」" },
+        { t: "那個總能看透問題本質、擁有獨到智慧的人。", p: "ravenclaw", s: "slytherin", w: "「智慧的光芒，從不會隨時間褪色。」" },
+        { t: "那個真正成就一番事業、把命運掌握在手裡的人。", p: "slytherin", s: "ravenclaw", w: "「你的名字，註定會與野心和實績相連。」" },
+        { t: "那個無論發生什麼事，都值得信賴、讓人溫暖的人。", p: "hufflepuff", s: "gryffindor", w: "「被深深信任，是這世上最難得的財富。」" }
+      ]
+    },
+    {
+      q: "20. 分類帽安靜了片刻，低聲問你：「撇開別人的期待，你內心真正重視的是什麼？」",
+      options: [
+        { t: "毫不退縮的勇氣與赤誠。", p: "gryffindor", s: null, weight: 3, w: "「好……我聽見你心底最響亮的鼓聲了。」" },
+        { t: "永無止境的好奇心與真理。", p: "ravenclaw", s: null, weight: 3, w: "「好……你的雙眼永遠追尋著答案。」" },
+        { t: "實現理想的野心與掌控力。", p: "slytherin", s: null, weight: 3, w: "「好……你比誰都清楚自己想要什麼。」" },
+        { t: "毫無保留的忠誠與善意。", p: "hufflepuff", s: null, weight: 3, w: "「好……這份堅定而柔軟的心意，非常珍貴。」" }
+      ]
+    }
+  ];
+
+  // 決勝題
+  const TIEBREAK_Q = {
+    q: "【關鍵一問】如果此刻有一場即將改變一切的風暴來臨，你最希望自己成為什麼樣的人？",
+    options: [
+      { t: "迎著風暴向前衝、替眾人開闢道路的開拓者。", p: "gryffindor" },
+      { t: "站在高處看清風眼、找出化解之道的解謎者。", p: "ravenclaw" },
+      { t: "懂得駕馭風勢、在混亂中重建秩序的掌局者。", p: "slytherin" },
+      { t: "守在眾人身邊、確保每個人平安度過的守護者。", p: "hufflepuff" }
+    ]
+  };
+
+  // 分類帽 SVG 表情工廠
+  function getHatSVG(mood = "sleep") {
+    const eyes = {
+      sleep: `<path d="M44 64 Q50 68 56 64" stroke="#e7c97a" stroke-width="2.5" fill="none"/><path d="M72 64 Q78 68 84 64" stroke="#e7c97a" stroke-width="2.5" fill="none"/>`,
+      open: `<circle cx="50" cy="64" r="3.5" fill="#e7c97a"/><circle cx="78" cy="64" r="3.5" fill="#e7c97a"/>`,
+      think: `<path d="M43 60 L56 63" stroke="#e7c97a" stroke-width="2.5"/><path d="M85 60 L72 63" stroke="#e7c97a" stroke-width="2.5"/><circle cx="50" cy="66" r="2.6" fill="#e7c97a"/><circle cx="78" cy="66" r="2.6" fill="#e7c97a"/>`,
+      frown: `<path d="M42 58 L57 65" stroke="#f0c94b" stroke-width="2.8"/><path d="M86 58 L71 65" stroke="#f0c94b" stroke-width="2.8"/><circle cx="50" cy="67" r="2.5" fill="#f0c94b"/><circle cx="78" cy="67" r="2.5" fill="#f0c94b"/>`,
+      surprise: `<circle cx="50" cy="63" r="4.5" fill="#fff0be"/><circle cx="78" cy="63" r="4.5" fill="#fff0be"/>`,
+      announce: `<path d="M44 61 L55 64" stroke="#fff0be" stroke-width="2.8"/><path d="M84 61 L73 64" stroke="#fff0be" stroke-width="2.8"/><circle cx="50" cy="66" r="3" fill="#fff0be"/><circle cx="78" cy="66" r="3" fill="#fff0be"/>`
+    };
+    const mouth = mood === "announce"
+      ? `<path d="M48 79 Q64 94 80 79 Q64 84 48 79 Z" fill="#180f0b" stroke="#e7c97a" stroke-width="1.5"/>`
+      : mood === "frown" || mood === "think"
+      ? `<path d="M48 84 Q64 76 80 84" stroke="#e7c97a" stroke-width="2.5" fill="none"/>`
+      : `<path d="M48 81 Q64 88 80 81" stroke="#e7c97a" stroke-width="2.3" fill="none"/>`;
+
+    return `
+      <svg class="hat-svg" viewBox="0 0 128 112" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="hatG" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#6f4c32"/>
+            <stop offset="55%" stop-color="#4a3120"/>
+            <stop offset="100%" stop-color="#2b1b11"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="64" cy="96" rx="54" ry="12" fill="url(#hatG)" stroke="#8b653c" stroke-width="1.5"/>
+        <path d="M24 94 C28 60, 42 36, 62 12 C69 5, 76 16, 70 28 C82 40, 96 64, 104 94 Z" fill="url(#hatG)" stroke="#8b653c" stroke-width="1.5"/>
+        <path d="M36 74 Q64 82 92 74" stroke="#24150d" stroke-width="3" fill="none" opacity="0.7"/>
+        ${eyes[mood] || eyes.open}
+        ${mouth}
+      </svg>`;
+  }
+
+  // 狀態
+  let state = {
+    playerName: "",
+    currentIndex: 0,
+    answers: [], // 存每題被選中的原始 option index
+    optionOrders: [], // 每題打散後的索引陣列
+    tiebreakChoice: null,
+    isTiebreak: false,
+    reducedMotion: false
+  };
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function initOrders() {
+    state.optionOrders = QUESTIONS.map(() => shuffle([0, 1, 2, 3]));
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.optionOrders) || parsed.optionOrders.length !== QUESTIONS.length) {
+        return false;
+      }
+      state = Object.assign(state, parsed);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function clearState() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    state = {
+      playerName: "",
+      currentIndex: 0,
+      answers: [],
+      optionOrders: [],
+      tiebreakChoice: null,
+      isTiebreak: false,
+      reducedMotion: state.reducedMotion
+    };
+    initOrders();
+  }
+
+  // DOM helpers
+  const $ = id => document.getElementById(id);
+  function showScreen(name) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    $(`screen-${name}`).classList.add("active");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // 打字機效果
+  let typeTimer = null;
+  function typeText(el, text, speed = 34, done) {
+    clearInterval(typeTimer);
+    if (state.reducedMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      el.textContent = text;
+      if (done) done();
+      return;
+    }
+    el.textContent = "";
+    let i = 0;
+    typeTimer = setInterval(() => {
+      el.textContent += text[i++];
+      if (i >= text.length) {
+        clearInterval(typeTimer);
+        if (done) done();
+      }
+    }, speed);
+  }
+
+  // 建立背景星空與蠟燭
+  function buildHallBg() {
+    const bg = $("hallBg");
+    for (let i = 0; i < 36; i++) {
+      const s = document.createElement("div");
+      s.className = "star";
+      const size = Math.random() * 2.4 + 1;
+      s.style.cssText = `width:${size}px;height:${size}px;top:${Math.random()*58}%;left:${Math.random()*100}%;animation-delay:${Math.random()*3}s;`;
+      bg.appendChild(s);
+    }
+    for (let i = 0; i < 10; i++) {
+      const c = document.createElement("div");
+      c.className = "candle";
+      c.style.cssText = `top:${12 + Math.random()*30}%;left:${6 + i*9}%;animation-delay:${Math.random()*4}s;`;
+      bg.appendChild(c);
+    }
+  }
+
+  // 慶祝粒子
+  function burstParticles(color1, color2) {
+    if (state.reducedMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const canvas = $("particleCanvas");
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const pts = [];
+    for (let i = 0; i < 85; i++) {
+      pts.push({
+        x: canvas.width / 2,
+        y: canvas.height * 0.35,
+        vx: (Math.random() - 0.5) * 11,
+        vy: Math.random() * -10 - 2,
+        r: Math.random() * 4 + 2,
+        c: i % 2 === 0 ? color1 : color2,
+        life: 95 + Math.random() * 40
+      });
+    }
+    let frame = 0;
+    function tick() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      pts.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.22;
+        p.life--;
+        ctx.globalAlpha = Math.max(0, p.life / 100);
+        ctx.fillStyle = p.c;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      if (++frame < 120) requestAnimationFrame(tick);
+      else ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    tick();
+  }
+
+  // 計分與百分比（最大餘數法）
+  function computeScores() {
+    const scores = { gryffindor: 0, ravenclaw: 0, hufflepuff: 0, slytherin: 0 };
+    state.answers.forEach((optIdx, qIdx) => {
+      if (optIdx === undefined || optIdx === null) return;
+      const opt = QUESTIONS[qIdx].options[optIdx];
+      const w = opt.weight || 3;
+      scores[opt.p] += w;
+      if (opt.s) scores[opt.s] += 1;
+    });
+    if (state.tiebreakChoice !== null && TIEBREAK_Q.options[state.tiebreakChoice]) {
+      scores[TIEBREAK_Q.options[state.tiebreakChoice].p] += 2;
+    }
+    const total = Object.values(scores).reduce((a, b) => a + b, 0) || 1;
+    const raw = Object.entries(scores).map(([k, v]) => ({
+      key: k,
+      score: v,
+      exact: (v / total) * 100,
+      floor: Math.floor((v / total) * 100)
+    }));
+    let rem = 100 - raw.reduce((a, b) => a + b.floor, 0);
+    raw.sort((a, b) => (b.exact - b.floor) - (a.exact - a.floor));
+    for (let i = 0; i < rem; i++) raw[i].floor += 1;
+    raw.sort((a, b) => b.score - a.score || b.floor - a.floor);
+    return { scores, total, ranked: raw };
+  }
+
+  // 渲染題目
+  function renderQuestion() {
+    if (state.isTiebreak) {
+      $("progressText").textContent = "分類帽猶豫 · 決勝一問";
+      $("percentText").textContent = "最後一步";
+      $("progressFill").style.width = "100%";
+      $("quizHatWrap").innerHTML = getHatSVG("frown");
+      $("questionText").textContent = TIEBREAK_Q.q;
+      $("whisperBox").textContent = "「嗯……這可不容易。你身上有太多閃耀的特質了。」";
+      const wrap = $("optionsWrap");
+      wrap.innerHTML = "";
+      TIEBREAK_Q.options.forEach((opt, idx) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "option-btn" + (state.tiebreakChoice === idx ? " selected" : "");
+        b.textContent = opt.t;
+        b.onclick = () => {
+          state.tiebreakChoice = idx;
+          saveState();
+          startThinking();
+        };
+        wrap.appendChild(b);
+      });
+      $("prevBtn").style.visibility = "hidden";
+      return;
+    }
+
+    const q = QUESTIONS[state.currentIndex];
+    const pct = Math.round(((state.currentIndex + 1) / QUESTIONS.length) * 100);
+    $("progressText").textContent = `第 ${state.currentIndex + 1} / ${QUESTIONS.length} 題`;
+    $("percentText").textContent = `${pct}%`;
+    $("progressFill").style.width = `${pct}%`;
+    $("quizHatWrap").innerHTML = getHatSVG(state.currentIndex > 15 ? "think" : "open");
+    $("questionText").textContent = q.q;
+    $("prevBtn").style.visibility = state.currentIndex > 0 ? "visible" : "hidden";
+
+    const chosen = state.answers[state.currentIndex];
+    $("whisperBox").textContent = chosen !== undefined ? q.options[chosen].w : "分類帽正在安靜地聆聽你的選擇……";
+
+    const wrap = $("optionsWrap");
+    wrap.innerHTML = "";
+    state.optionOrders[state.currentIndex].forEach(origIdx => {
+      const opt = q.options[origIdx];
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "option-btn" + (chosen === origIdx ? " selected" : "");
+      b.textContent = opt.t;
+      b.onclick = () => {
+        state.answers[state.currentIndex] = origIdx;
+        $("whisperBox").textContent = opt.w;
+        $("quizHatWrap").innerHTML = getHatSVG("think");
+        saveState();
+        wrap.querySelectorAll(".option-btn").forEach(btn => btn.classList.remove("selected"));
+        b.classList.add("selected");
+        setTimeout(() => {
+          if (state.currentIndex < QUESTIONS.length - 1) {
+            state.currentIndex++;
+            saveState();
+            renderQuestion();
+          } else {
+            checkTiebreakOrThink();
+          }
+        }, 380);
+      };
+      wrap.appendChild(b);
+    });
+  }
+
+  function checkTiebreakOrThink() {
+    state.tiebreakChoice = null;
+    const { total, ranked } = computeScores();
+    const diff = ranked[0].score - ranked[1].score;
+    if (diff <= total * 0.05) {
+      state.isTiebreak = true;
+      saveState();
+      renderQuestion();
+    } else {
+      state.isTiebreak = false;
+      saveState();
+      startThinking();
+    }
+  }
+
+  function startThinking() {
+    showScreen("thinking");
+    $("thinkHatWrap").innerHTML = getHatSVG("think");
+    $("revealBtn").style.display = "none";
+
+    const { ranked } = computeScores();
+    const top = HOUSES[ranked[0].key];
+    const sec = HOUSES[ranked[1].key];
+    const lines = [
+      `「嗯……你總是比別人多想了一層。」`,
+      `「有意思，你在關鍵時刻流露出的 ${top.strengths[0]}，非常清楚。」`,
+      `「同時，你身上也帶著幾分 ${sec.name} 的氣質……」`,
+      state.tiebreakChoice !== null ? `「我花了不少時間猶豫，但現在，我終於確定了。」` : `「好吧，我知道該把你分到哪裡去了。」`
+    ];
+    typeText($("thinkSpeech"), lines.join("\n"), 28, () => {
+      $("revealBtn").style.display = "block";
+    });
+  }
+
+  function startReveal() {
+    showScreen("reveal");
+    const { ranked } = computeScores();
+    const winKey = ranked[0].key;
+    const house = HOUSES[winKey];
+
+    $("revealHatWrap").innerHTML = getHatSVG("announce");
+    $("revealText").textContent = "大廳一片安靜……";
+    setTimeout(() => { $("revealText").textContent = "「啊哈，找到了！」"; }, 950);
+    setTimeout(() => {
+      document.documentElement.style.setProperty("--accent", house.accent);
+      document.documentElement.style.setProperty("--accent-bg", house.bg);
+      document.documentElement.style.setProperty("--accent-text", "#fff9eb");
+      burstParticles(house.color, house.accent);
+      renderResult();
+      showScreen("result");
+    }, 1850);
+  }
+
+  function renderResult() {
+    const { ranked } = computeScores();
+    const win = ranked[0];
+    const sec = ranked[1];
+    const h = HOUSES[win.key];
+    const sh = HOUSES[sec.key];
+    const displayName = state.playerName.trim() || "新生";
+
+    $("resultPlayerLine").textContent = `${displayName}，分類帽將你分到：`;
+    $("resultHouseName").textContent = `${h.name}學院`;
+    $("resultMotto").textContent = `「${h.motto}」`;
+
+    const barsWrap = $("barsWrap");
+    barsWrap.innerHTML = "";
+    ranked.forEach(item => {
+      const info = HOUSES[item.key];
+      const row = document.createElement("div");
+      row.className = "bar-row";
+      row.innerHTML = `
+        <div class="bar-label">
+          <span>${info.name}（${info.en}）</span>
+          <span>${item.floor}%</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${item.floor}%; background:${info.color};"></div>
+        </div>`;
+      barsWrap.appendChild(row);
+    });
+
+    const closeNote = state.tiebreakChoice !== null
+      ? `分類帽在最終決定前猶豫了很久，你與【${sh.name}】只有一步之遙。`
+      : `你的第二接近學院是【${sh.name}】（${sec.floor}%）。`;
+    $("secondHouseText").textContent = `${closeNote} ${sh.secondNote}`;
+
+    const q20Opt = state.answers[19] !== undefined ? QUESTIONS[19].options[state.answers[19]] : null;
+    $("hatComment").textContent = `${displayName}，從你在二十個情境裡的選擇來看，你特別展現出「${h.strengths[0]}」與「${h.strengths[1]}」。${q20Opt ? `特別是在最後一題，你毫不猶豫地重視著「${q20Opt.t.replace("。", "")}」，` : ""}這讓你與 ${h.name} 的靈魂極度契合。`;
+
+    $("strengthTags").innerHTML = h.strengths.map(s => `<span class="tag">✦ ${s}</span>`).join("");
+    $("blindSpotText").textContent = h.blindSpot;
+    $("houseProfile").innerHTML = `
+      <strong>代表動物：</strong>${h.animal}<br>
+      <strong>代表色：</strong>${h.colorsText}<br>
+      <strong>適合科目：</strong>${h.subjects}<br>
+      <strong>休息室氛圍：</strong>${h.commonRoom}
+    `;
+
+    $("reasonPanel").innerHTML = `
+      <strong>判定理由解析：</strong><br>
+      系統依序計算了你在 20 道情境題中的主要學院（+3 分）與次要學院（+1 分），第 20 題作為內心價值觀權重。${state.tiebreakChoice !== null ? "因前兩名差距 ≤ 總分 5%，已觸發「分類帽猶豫」決勝題並納入加權。" : "分數差距已足以清晰區分。"}<br>
+      最終結果：${h.name}（${win.floor}%）為最高契合學院，第二名為 ${sh.name}（${sec.floor}%）。四者百分比採用最大餘數法換算，合計精準等於 100%。
+    `;
+  }
+
+  // 下載結果卡 Canvas
+  function generateCardBlob(cb) {
+    const { ranked } = computeScores();
+    const h = HOUSES[ranked[0].key];
+    const displayName = state.playerName.trim() || "霍格華茲新生";
+    const dateStr = new Date().toLocaleDateString("zh-TW");
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 900;
+    canvas.height = 1200;
+    const ctx = canvas.getContext("2d");
+
+    // 背景
+    const grad = ctx.createLinearGradient(0, 0, 900, 1200);
+    grad.addColorStop(0, h.bg);
+    grad.addColorStop(1, "#090c17");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 900, 1200);
+
+    // 金框
+    ctx.strokeStyle = h.accent;
+    ctx.lineWidth = 10;
+    ctx.strokeRect(42, 42, 816, 1116);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(58, 58, 784, 1084);
+
+    // 標題
+    ctx.fillStyle = h.accent;
+    ctx.textAlign = "center";
+    ctx.font = "bold 34px serif";
+    ctx.fillText("✦ 霍格華茲入學結果卡 ✦", 450, 150);
+
+    ctx.fillStyle = "#f4ebd8";
+    ctx.font = "36px serif";
+    ctx.fillText(displayName, 450, 240);
+
+    ctx.font = "bold 88px serif";
+    ctx.fillStyle = "#fff8e8";
+    ctx.fillText(`${h.name}`, 450, 360);
+
+    ctx.font = "italic 28px serif";
+    ctx.fillStyle = h.accent;
+    ctx.fillText(`${h.en} · ${h.animal}`, 450, 415);
+
+    // 百分比條
+    let y = 520;
+    ranked.forEach(item => {
+      const info = HOUSES[item.key];
+      ctx.textAlign = "left";
+      ctx.font = "bold 28px serif";
+      ctx.fillStyle = "#f4ebd8";
+      ctx.fillText(info.name, 130, y);
+      ctx.textAlign = "right";
+      ctx.fillText(`${item.floor}%`, 770, y);
+      ctx.fillStyle = "rgba(255,255,255,0.16)";
+      ctx.fillRect(130, y + 14, 640, 22);
+      ctx.fillStyle = info.color;
+      ctx.fillRect(130, y + 14, (640 * item.floor) / 100, 22);
+      y += 96;
+    });
+
+    // 座右銘
+    ctx.textAlign = "center";
+    ctx.font = "26px serif";
+    ctx.fillStyle = "#e8dcc3";
+    ctx.fillText(h.motto.slice(0, 20), 450, 960);
+    if (h.motto.length > 20) ctx.fillText(h.motto.slice(20), 450, 1002);
+
+    ctx.font = "22px serif";
+    ctx.fillStyle = h.accent;
+    ctx.fillText(`分院日期：${dateStr}`, 450, 1085);
+
+    canvas.toBlob(cb, "image/png");
+  }
+
+  // 事件綁定
+  $("motionBtn").onclick = () => {
+    state.reducedMotion = !state.reducedMotion;
+    document.body.classList.toggle("reduced-motion", state.reducedMotion);
+    $("motionBtn").textContent = state.reducedMotion ? "動態：關" : "動態：開";
+    saveState();
+  };
+
+  $("openLetterBtn").onclick = () => {
+    state.playerName = $("playerName").value.trim();
+    saveState();
+    showScreen("intro");
+    $("introHatWrap").innerHTML = getHatSVG("sleep");
+    const greeting = state.playerName
+      ? `歡迎來到大廳，${state.playerName}。今晚，漂浮的燭火都在注視著你……`
+      : "歡迎來到大廳，新生。今晚，漂浮的燭火都在注視著你……";
+    typeText($("introSpeech"), greeting);
+  };
+
+  $("putHatBtn").onclick = () => {
+    showScreen("wear");
+    $("wearHatWrap").innerHTML = getHatSVG("open");
+    typeText($("wearSpeech"), "「喔……又是一個帶著故事的新生。放輕鬆，我只在你耳邊問幾個問題。」", 32, () => {
+      setTimeout(() => {
+        showScreen("quiz");
+        renderQuestion();
+      }, 600);
+    });
+  };
+
+  $("prevBtn").onclick = () => {
+    if (state.currentIndex > 0) {
+      state.currentIndex--;
+      saveState();
+      renderQuestion();
+    }
+  };
+
+  $("restartMidBtn").onclick = () => {
+    if (confirm("確定要清除目前進度並重新測驗嗎？")) {
+      clearState();
+      showScreen("cover");
+      $("playerName").value = "";
+    }
+  };
+
+  $("revealBtn").onclick = startReveal;
+
+  $("reasonToggleBtn").onclick = () => {
+    const p = $("reasonPanel");
+    p.classList.toggle("open");
+    $("reasonToggleBtn").textContent = p.classList.contains("open") ? "收起判定理由" : "查看判定理由";
+  };
+
+  $("retakeBtn").onclick = () => {
+    clearState();
+    document.documentElement.style.setProperty("--accent", "#c9a24b");
+    document.documentElement.style.setProperty("--accent-bg", "#161b33");
+    $("reasonPanel").classList.remove("open");
+    $("playerName").value = "";
+    showScreen("cover");
+  };
+
+  $("downloadCardBtn").onclick = () => {
+    generateCardBlob(blob => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `霍格華茲結果卡_${state.playerName || "新生"}.png`;
+      a.click();
+    });
+  };
+
+  $("shareBtn").onclick = () => {
+    const { ranked } = computeScores();
+    const h = HOUSES[ranked[0].key];
+    const text = `我在《霍格華茲分類帽》被分到了「${h.name}學院」（${ranked[0].floor}%）！`;
+    if (navigator.share) {
+      navigator.share({ title: "霍格華茲分類帽", text }).catch(() => {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => alert("已複製結果文字，快去分享給朋友吧！"));
+    } else {
+      alert(text);
+    }
+  };
+
+  // 初始化
+  buildHallBg();
+  if (loadState() && state.answers.length > 0 && state.currentIndex < QUESTIONS.length) {
+    document.body.classList.toggle("reduced-motion", state.reducedMotion);
+    $("motionBtn").textContent = state.reducedMotion ? "動態：關" : "動態：開";
+    $("playerName").value = state.playerName || "";
+    showScreen("quiz");
+    renderQuestion();
+  } else {
+    initOrders();
+  }
+})();
+</script>
+</body>
+</html>
